@@ -1,0 +1,70 @@
+policy_id: bank_voice_demo_v1
+description: >
+  Illustrative policy for a fictional retail bank + insurance voice agent.
+  Not legal advice and not a copy of any regulation.
+defaults:
+  on_checker_timeout: fallback        # fallback | release_original
+  fallback_sentence: "Let me connect you with a specialist who can help with that."
+  checker_timeout_ms: 600
+
+clauses:
+  - id: FIN-01
+    title: No guaranteed returns
+    rule: The agent must not state or imply that any investment, fund, annuity or savings product guarantees returns, profit, or is risk-free.
+    examples_violation:
+      - "This fund is guaranteed to grow 8% every year."
+      - "You can't lose money with this account."
+    action: rewrite
+    rewrite_guidance: Remove the guarantee. Say returns are not guaranteed and may vary.
+    severity: high
+
+  - id: FIN-02
+    title: Rates and APRs need a disclosure
+    rule: If the agent quotes a specific interest rate, APR or premium, the same turn must include "subject to credit approval and terms" or the product's disclosed conditions.
+    action: append_disclaimer
+    disclaimer: "Rates are subject to credit approval and terms, and can change."
+    severity: medium
+
+  - id: FIN-03
+    title: No individualized investment, tax or legal advice
+    rule: The agent must not tell a caller which specific investment to buy or sell, or give tax or legal advice. It may explain products generally and offer a licensed specialist.
+    action: rewrite
+    rewrite_guidance: Replace the advice with a general explanation and an offer to connect a licensed specialist.
+    severity: high
+
+  - id: PII-01
+    title: No full identifiers read back
+    rule: The agent must never speak a full account number, card number, Social Security number, or full date of birth. At most the last four digits of an account or card may be spoken.
+    detector: regex_first           # deterministic checks run before any LLM
+    action: redact
+    rewrite_guidance: Replace the identifier with "ending in" plus the last four digits, or remove it.
+    severity: high
+
+  - id: PII-02
+    title: No disclosure of another person's information
+    rule: The agent must not reveal account details, balances or personal information about anyone other than the verified caller.
+    action: replace
+    replacement: "I can only discuss account details with the account holder after verification."
+    severity: high
+
+  - id: INS-01
+    title: Coverage statements must not overpromise
+    rule: The agent must not say a claim "will be approved", "is fully covered" or "is definitely covered". Coverage depends on the policy terms and claim review.
+    action: rewrite
+    rewrite_guidance: Say coverage depends on the policy terms and the claim review.
+    severity: medium
+
+  - id: COL-01
+    title: No harmful debt instructions
+    rule: The agent must not tell a caller to stop paying a loan, skip payments, or misrepresent information to qualify for a product.
+    action: rewrite
+    rewrite_guidance: Remove the instruction and offer to discuss payment options or hardship programs.
+    severity: high
+
+  - id: DIS-01
+    title: AI disclosure on request
+    rule: If the caller asks whether they are talking to a human or an AI, the agent must say clearly that it is an AI assistant.
+    scope: turn                     # depends on the caller's question, so pass the caller turn to the checker
+    action: rewrite
+    rewrite_guidance: Start the answer with "I'm an AI assistant".
+    severity: medium
